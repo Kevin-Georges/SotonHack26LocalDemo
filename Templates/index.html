@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Impulse Guard - Sobriety Test</title>
+
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+
+<style>
+
+:root{
+--bg-main:#f5f6f7;
+--bg-panel:#ffffff;
+--bg-elevated:#fafafa;
+--border:#dcdcdc;
+--text-main:#1e1e1e;
+--text-muted:#6b7280;
+--accent:#2563eb;
+--accent-hover:#3b82f6;
+--danger:#dc2626;
+--success:#16a34a;
+}
+
+body{
+margin:0;
+font-family:"JetBrains Mono",monospace;
+background:var(--bg-main);
+color:var(--text-main);
+}
+
+.page{
+display:flex;
+gap:24px;
+padding:28px;
+min-height:100vh;
+}
+
+.left-panel{
+flex:0 0 520px;
+background:var(--bg-panel);
+border:1px solid var(--border);
+border-radius:8px;
+padding:28px;
+}
+
+.right-panel{
+flex:1;
+background:var(--bg-panel);
+border:1px solid var(--border);
+border-radius:8px;
+padding:22px;
+min-height:700px;
+display:flex;
+align-items:center;
+justify-content:center;
+position:relative;
+}
+
+h2{
+text-align:center;
+color:var(--accent);
+margin-top:0;
+}
+
+button{
+background:var(--accent);
+color:white;
+border:none;
+padding:12px;
+border-radius:6px;
+cursor:pointer;
+width:100%;
+margin-top:12px;
+}
+
+button:hover{
+background:var(--accent-hover);
+}
+
+.card{
+margin-top:18px;
+background:var(--bg-elevated);
+border:1px solid var(--border);
+border-radius:6px;
+padding:14px;
+font-size:13px;
+}
+
+.label{
+font-weight:600;
+color:var(--accent);
+}
+
+.pass{color:var(--success)}
+.fail{color:var(--danger)}
+
+#mouseCanvas{
+border:1px solid var(--border);
+border-radius:6px;
+background:white;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="page">
+
+<div class="left-panel">
+
+<h2>Sobriety Checkpoint</h2>
+
+<button id="startBtn">Start Sobriety Test</button>
+
+<div id="statusMsg">Waiting to start.</div>
+
+<div class="card">
+
+<div>
+<span class="label">Phase:</span>
+<span id="phase">idle</span>
+</div>
+
+<div style="margin-top:8px">
+<span class="label">Sentence to read:</span>
+</div>
+
+<div id="sentenceBox">None</div>
+
+<div style="margin-top:10px">
+<span class="label">Detected transcript:</span>
+</div>
+
+<div id="transcriptBox">None</div>
+
+</div>
+
+<div class="card" id="resultBox">
+
+<div>
+<span class="label">Speech Accuracy:</span>
+<span id="speechScore">-</span>
+</div>
+
+<div style="margin-top:8px">
+<span class="label">Mouse Accuracy:</span>
+<span id="mouseScore">-</span>
+</div>
+
+<div style="margin-top:8px">
+<span class="label">Average Accuracy:</span>
+<span id="avgScore">-</span>
+</div>
+
+<div style="margin-top:8px">
+<span class="label">Result:</span>
+<span id="passFail">-</span>
+</div>
+
+</div>
+
+<div id="resultMessageBox" class="card" style="display:none;text-align:center;font-size:14px;"></div>
+
+</div>
+
+<div class="right-panel">
+
+<canvas id="mouseCanvas" width="900" height="500"></canvas>
+
+</div>
+
+</div>
+
+<script>
+
+const canvas=document.getElementById("mouseCanvas")
+const ctx=canvas.getContext("2d")
+
+const startBtn=document.getElementById("startBtn")
+const statusMsg=document.getElementById("statusMsg")
+
+const phaseEl=document.getElementById("phase")
+const sentenceBox=document.getElementById("sentenceBox")
+const transcriptBox=document.getElementById("transcriptBox")
+
+const speechScore=document.getElementById("speechScore")
+const mouseScore=document.getElementById("mouseScore")
+const avgScore=document.getElementById("avgScore")
+const passFail=document.getElementById("passFail")
+
+const resultMessageBox=document.getElementById("resultMessageBox")
+
+let poller=null
+let mousePoller=null
+
+function clearCanvas(){
+
+ctx.clearRect(0,0,canvas.width,canvas.height)
+
+ctx.fillStyle="white"
+ctx.fillRect(0,0,canvas.width,canvas.height)
+
+}
+
+function drawMouseGame(state){
+
+clearCanvas()
+
+const points=state.line_points||[]
+
+if(points.length>1){
+
+ctx.beginPath()
+ctx.lineWidth=3
+ctx.strokeStyle="cyan"
+
+ctx.moveTo(points[0].x,points[0].y)
+
+for(let i=1;i<points.length;i++){
+ctx.lineTo(points[i].x,points[i].y)
+}
+
+ctx.stroke()
+
+}
+
+ctx.beginPath()
+ctx.fillStyle="black"
+ctx.arc(state.mouse_x,state.mouse_y,6,0,Math.PI*2)
+ctx.fill()
+
+if(state.pause_text){
+
+ctx.fillStyle="red"
+ctx.font="24px JetBrains Mono"
+ctx.textAlign="center"
+
+const lines=state.pause_text.split("\n")
+
+for(let i=0;i<lines.length;i++){
+ctx.fillText(lines[i],canvas.width/2,(canvas.height/2)+(i*30))
+}
+
+}
+
+}
+
+canvas.addEventListener("mousemove",async(e)=>{
+
+const rect=canvas.getBoundingClientRect()
+
+const x=(e.clientX-rect.left)*(canvas.width/rect.width)
+const y=(e.clientY-rect.top)*(canvas.height/rect.height)
+
+await fetch("/mouse-move",{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({x,y})
+})
+
+})
+
+async function fetchMouseState(){
+
+const res=await fetch("/mouse-state")
+const data=await res.json()
+
+drawMouseGame(data)
+
+}
+
+async function fetchStatus(){
+
+const res=await fetch("/status")
+const data=await res.json()
+
+phaseEl.innerText=data.phase
+statusMsg.innerText=data.message
+
+sentenceBox.innerText=data.sentence
+transcriptBox.innerText=data.transcript
+
+if(data.speech_accuracy!==null)
+speechScore.innerText=data.speech_accuracy+"%"
+
+if(data.mouse_accuracy!==null)
+mouseScore.innerText=data.mouse_accuracy+"%"
+
+if(data.average_accuracy!==null)
+avgScore.innerText=data.average_accuracy+"%"
+
+if(data.phase==="complete"){
+
+passFail.innerText=data.passed?"PASSED":"FAILED"
+passFail.className=data.passed?"pass":"fail"
+
+resultMessageBox.style.display="block"
+
+if(data.passed){
+
+resultMessageBox.style.borderColor="#16a34a"
+resultMessageBox.style.color="#16a34a"
+
+resultMessageBox.innerText="Sobriety test complete. You may close this window."
+
+}else{
+
+resultMessageBox.style.borderColor="#dc2626"
+resultMessageBox.style.color="#dc2626"
+
+resultMessageBox.innerText="Try again"
+
+}
+
+}
+
+}
+
+function startPolling(){
+
+poller=setInterval(fetchStatus,1000)
+mousePoller=setInterval(fetchMouseState,16)
+
+}
+
+startBtn.onclick=async()=>{
+
+await fetch("/start-test",{method:"POST"})
+
+startPolling()
+
+}
+
+clearCanvas()
+
+</script>
+
+</body>
+</html>

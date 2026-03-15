@@ -1,0 +1,26 @@
+{
+  "manifest_version": 3,
+  "name": "Impulse Guard",
+  "version": "1.0",
+  "description": "Your late-night sobriety checkpoint for online shopping.",
+  "permissions": [
+    "storage",
+    "tabs"
+  ],
+  "host_permissions": [
+    "http://localhost:2600/*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Impulse Guard"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "*://*.amazon.com/*",
+        "*://*.amazon.co.uk/*"
+      ],
+      "js": ["content.js"]
+    }
+  ]
+}

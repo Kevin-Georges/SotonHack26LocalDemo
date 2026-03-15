@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --bg: #1e1f22;
+      --panel: #2b2d30;
+      --border: #3a3d41;
+      --text: #e6e6e6;
+      --muted: #9aa0a6;
+      --blue: #365880;
+      --blue-hover: #426992;
+      --red: #7a2e2e;
+      --red-hover: #8e3939;
+      --green: #4ade80;
+      --purple: #6b5cff;
+      --purple-hover: #7c6cff;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: Inter, sans-serif;
+      width: 280px;
+      padding: 18px;
+      text-align: center;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+    }
+
+    h2 {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 20px;
+      font-weight: 700;
+      margin: 0 0 14px 0;
+      color: #dfe4ea;
+    }
+
+    input {
+      width: 100%;
+      padding: 10px 12px;
+      margin: 0 0 10px 0;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: var(--panel);
+      color: var(--text);
+      font-family: "JetBrains Mono", monospace;
+      outline: none;
+    }
+
+    input::placeholder {
+      color: #858b93;
+    }
+
+    .button {
+      width: 100%;
+      border: none;
+      padding: 10px 12px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 14px;
+      margin-bottom: 8px;
+    }
+
+    .link-button {
+      display: block;
+      text-decoration: none;
+    }
+
+    #testBtn {
+      background: var(--purple);
+      color: white;
+    }
+
+    #testBtn:hover {
+      background: var(--purple-hover);
+    }
+
+    #fetchBtn {
+      background: #3b4148;
+      color: var(--text);
+    }
+
+    #fetchBtn:hover {
+      background: #464c55;
+    }
+
+    #unlockBtn {
+      background: var(--blue);
+      color: white;
+    }
+
+    #unlockBtn:hover {
+      background: var(--blue-hover);
+    }
+
+    #lockBtn {
+      background: var(--red);
+      color: white;
+    }
+
+    #lockBtn:hover {
+      background: var(--red-hover);
+    }
+
+    #status {
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--muted);
+      font-family: "JetBrains Mono", monospace;
+      min-height: 18px;
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+
+<body>
+
+<h2>Impulse Guard</h2>
+
+<!-- Start Sobriety Test -->
+<a href="http://127.0.0.1:2600/" target="_blank" class="link-button">
+  <button id="testBtn" class="button">Start Sobriety Test</button>
+</a>
+
+<input type="text" id="apiKeyInput" placeholder="Unlock key">
+
+<button id="fetchBtn" class="button">Use Latest Test Key</button>
+<button id="unlockBtn" class="button">Unlock Checkout</button>
+<button id="lockBtn" class="button">Manually Lock Cart</button>
+
+<div id="status"></div>
+
+<script src="popup.js"></script>
+
+</body>
+</html>
